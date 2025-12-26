@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="tr" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Edebiyat Quest | İbni Sina MTAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        :root { --vh: 1vh; }
+        html, body { 
+            height: 100vh;
+            height: calc(var(--vh, 1vh) * 100);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+        body { 
+            font-family: 'Fredoka', sans-serif; 
+            background: #f1f5f9;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-btn {
+            position: relative;
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 #b91c1c;
+            border: 3px solid #7f1d1d;
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b91c1c;
+        }
+        .game-btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .option-btn {
+            background: #ffffff;
+            color: #1e293b;
+            box-shadow: 0 4px 0 #cbd5e1;
+            border: 2px solid #e2e8f0;
+            min-height: 54px;
+            transition: all 0.2s ease;
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #cbd5e1;
+        }
+
+        .dark body { background: #020617; color: #f8fafc; }
+        .dark header { background: #020617; }
+        .dark .bg-panel { background: #0f172a; border-color: #1e293b; }
+        
+        .dark .option-btn { 
+            background: #0f172a; 
+            box-shadow: 0 4px 0 #000000; 
+            border-color: #1e293b; 
+            color: #f1f5f9;
+        }
+        
+        .dark .filter-item {
+            background: #0f172a;
+            border-color: #1e293b;
+            color: #94a3b8;
+        }
+
+        .perspective { perspective: 1000px; }
+        .card-inner { transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+        .flipped { transform: rotateY(180deg); }
+        
+        .card-front, .card-back { 
+            backface-visibility: hidden; 
+            position: absolute; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            border-radius: 2.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 2rem; border: 5px solid currentColor;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .card-front { background: #ffffff; color: #ef4444; }
+        .dark .card-front { background: #0f172a; color: #facc15; border-color: #1e293b; }
+        
+        #card-eser { color: #1e293b; } 
+        .dark #card-eser { color: #ffffff; } 
+
+        .card-back { transform: rotateY(180deg); background: #ef4444; color: #ffffff; border-color: #b91c1c; }
+        .dark .card-back { background: #facc15; color: #0f172a; border-color: #ca8a04; }
+
+        .score-badge {
+            background: linear-gradient(135deg, #facc15, #fbbf24);
+            box-shadow: 0 4px 0 #a16207;
+            border: 2px solid #854d0e;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .score-pop { animation: pop 0.3s ease; }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+        .fade-out { animation: fadeOut 0.5s forwards; }
+
+        .correct-answer { background-color: #22c55e !important; color: white !important; border-color: #16a34a !important; box-shadow: none !important; }
+        .wrong-answer { background-color: #ef4444 !important; color: white !important; border-color: #b91c1c !important; box-shadow: none !important; }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Üst Bar -->
+    <header class="h-16 flex items-center justify-between px-4 shrink-0 z-50 transition-colors duration-400">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-red-600 rounded-full border-2 border-white flex items-center justify-center text-white font-bold shadow-lg text-xs">?</div>
+            <div class="flex flex-col text-slate-900 dark:text-white leading-tight">
+                <span class="text-[10px] font-black opacity-60 uppercase">AYT Quest</span>
+                <span class="text-xs font-black tracking-wide text-red-600 dark:text-yellow-400 uppercase">Edebiyat</span>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-1.5">
+            <div id="score-container" class="score-badge px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                <span id="global-score" class="text-sm font-black text-amber-950">0</span>
+            </div>
+            <button onclick="toggleSound()" id="sound-toggle" class="w-9 h-9 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center shadow-md border-2 border-slate-300 dark:border-slate-600">🔊</button>
+            <button onclick="toggleDarkMode()" id="theme-toggle" class="w-9 h-9 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center shadow-md border-2 border-slate-300 dark:border-slate-600">🌙</button>
+        </div>
+    </header>
+
+    <main class="flex-1 relative overflow-hidden">
+        
+        <!-- BAŞLANGIÇ EKRANI -->
+        <section id="start-screen" class="h-full flex flex-col items-center justify-between py-12 px-6">
+            <div class="text-center space-y-1">
+                <h1 class="text-4xl font-black text-red-600 drop-shadow-md dark:text-yellow-400 uppercase">1000 Eser!</h1>
+                <p class="text-sm font-bold text-slate-500 dark:text-slate-400 italic">İbni Sina MTAL Özel</p>
+            </div>
+            
+            <div class="w-full max-w-sm bg-white dark:bg-panel p-5 rounded-[2rem] shadow-xl space-y-4 border-2 border-slate-200 dark:border-slate-800">
+                <p class="text-center font-black text-[10px] uppercase tracking-widest text-slate-400">Dönemini Seç</p>
+                <div class="grid grid-cols-2 gap-2 max-h-[40vh] overflow-y-auto pr-1" id="filter-grid"></div>
+            </div>
+
+            <button onclick="startGame()" class="game-btn w-full max-w-sm bg-red-600 text-white py-5 rounded-2xl font-black text-xl tracking-wide shadow-xl">
+                BAŞLA!
+            </button>
+        </section>
+
+        <!-- OYUN SAHASI -->
+        <section id="game-arena" class="hidden h-full flex flex-col p-4">
+            <!-- Mode Switcher -->
+            <div class="flex justify-center mb-4 shrink-0">
+                <div class="bg-slate-200 dark:bg-slate-900 p-1 rounded-xl flex w-56 border border-slate-300 dark:border-slate-800">
+                    <button onclick="setMode('study')" id="btn-study" class="flex-1 py-2 text-[10px] font-black rounded-lg bg-white dark:bg-slate-700 shadow-sm transition-all text-slate-900 dark:text-white uppercase">Kartlar</button>
+                    <button onclick="setMode('quiz')" id="btn-quiz" class="flex-1 py-2 text-[10px] font-black rounded-lg text-slate-500 dark:text-slate-400 transition-all uppercase">Test</button>
+                </div>
+            </div>
+
+            <!-- Kart Alanı -->
+            <div id="mode-study" class="flex-1 flex flex-col items-center justify-around pb-6">
+                <div class="perspective w-full max-w-[280px] aspect-[4/5]" onclick="flipCard()">
+                    <div id="flashcard" class="card-inner">
+                        <div class="card-front">
+                            <span id="card-label" class="absolute top-8 text-[10px] font-black tracking-widest text-red-500 dark:text-yellow-500 uppercase">ESER</span>
+                            <h2 id="card-eser" class="text-2xl font-black px-6 text-center leading-tight italic">"Eser Adı"</h2>
+                            <p id="card-tur" class="mt-4 text-[10px] font-bold opacity-60 uppercase tracking-widest">TÜR</p>
+                        </div>
+                        <div class="card-back">
+                            <p class="text-[9px] font-black uppercase opacity-60 mb-1 tracking-widest">YAZAR</p>
+                            <h2 id="card-yazar" class="text-2xl font-black px-4 text-center leading-snug">Yazar İsmi</h2>
+                            <p id="card-donem-back" class="mt-4 text-[9px] font-bold uppercase opacity-60">Dönem</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-3 w-full max-w-[280px]">
+                    <button onclick="loadPrev()" class="game-btn flex-1 bg-white dark:bg-slate-800 text-slate-900 dark:text-white py-4 rounded-2xl font-black text-sm border-slate-300 dark:border-slate-700">GERİ</button>
+                    <button onclick="loadNext()" class="game-btn flex-[2] bg-red-600 text-white py-4 rounded-2xl font-black text-lg">SIRADAKİ</button>
+                </div>
+            </div>
+
+            <!-- Test Alanı -->
+            <div id="mode-quiz" class="hidden flex-1 flex flex-col overflow-hidden">
+                <div id="quiz-container" class="flex-1 flex flex-col justify-between py-2 w-full mx-auto transition-all duration-500">
+                    <div class="text-center px-4 shrink-0">
+                        <h2 id="q-title" class="text-xl font-black dark:text-white leading-tight">Yazar Adı</h2>
+                        <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1 uppercase">Hangi eser bu yazara aittir?</p>
+                    </div>
+                    <div id="q-options" class="flex-1 flex flex-col justify-center space-y-2 px-2 overflow-y-auto mt-2">
+                        <!-- Şıklar -->
+                    </div>
+                    <div class="px-2 pt-2 shrink-0 grid grid-cols-2 gap-2">
+                        <button onclick="prevQuiz()" class="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 py-3 rounded-xl font-black text-xs uppercase tracking-tighter">Önceki</button>
+                        <button onclick="skipQuiz()" class="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 py-3 rounded-xl font-black text-xs uppercase tracking-tighter">Atla</button>
+                    </div>
+                    <div class="px-2 pt-2 shrink-0">
+                        <button id="next-q-btn" onclick="nextQuizManually()" class="game-btn w-full bg-slate-800 dark:bg-slate-700 text-white py-4 rounded-xl font-black text-lg shadow-lg opacity-0 pointer-events-none transition-opacity">SONRAKİ SORU</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const SFX = {
+            audioCtx: null,
+            enabled: true,
+            init() { if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(type) {
+                if (!this.enabled) return;
+                this.init();
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+                osc.connect(gain); gain.connect(this.audioCtx.destination);
+                const now = this.audioCtx.currentTime;
+                if (type === 'correct') {
+                    osc.type = 'square'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(70, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'click') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                }
+            }
+        };
+
+        // AYT ve Denemelerde en çok sorulan devasa veri seti (Yazar, Eser, Dönem, Tür)
+        const MASTER_DATA = [
+            // GEÇİŞ DÖNEMİ
+            {y:"Yusuf Has Hacib", e:"Kutadgu Bilig", d:"Geçiş Dönemi", t:"Siyasetname"},
+            {y:"Kaşgarlı Mahmut", e:"Divan-ı Lügati't-Türk", d:"Geçiş Dönemi", t:"Sözlük"},
+            {y:"Edip Ahmet Yükneki", e:"Atabetü'l Hakayık", d:"Geçiş Dönemi", t:"Didaktik Şiir"},
+            {y:"Ahmet Yesevi", e:"Divan-ı Hikmet", d:"Geçiş Dönemi", t:"Tasavvufi Şiir"},
+            
+            // HALK EDEBİYATI
+            {y:"Yunus Emre", e:"Risaletü'n Nushiyye", d:"Halk Edebiyatı", t:"Mesnevi"},
+            {y:"Kaygusuz Abdal", e:"Budalaname", d:"Halk Edebiyatı", t:"Tasavvuf/Nesir"},
+            {y:"Kaygusuz Abdal", e:"Muglataname", d:"Halk Edebiyatı", t:"Tasavvuf/Nesir"},
+            {y:"Pir Sultan Abdal", e:"Deme", d:"Halk Edebiyatı", t:"Tasavvufi Şiir"},
+            {y:"Köroğlu", e:"Koçaklama", d:"Halk Edebiyatı", t:"Şiir"},
+            {y:"Dadaloğlu", e:"Varsağı", d:"Halk Edebiyatı", t:"Şiir"},
+            {y:"Hacı Bektaş Veli", e:"Makalat", d:"Halk Edebiyatı", t:"Tasavvuf"},
+            {y:"Erzurumlu İbrahim Hakkı", e:"Marifetname", d:"Halk Edebiyatı", t:"Ansiklopedik"},
+
+            // DİVAN EDEBİYATI (Mesneviler ve Kritik Eserler)
+            {y:"Hoca Dehhani", e:"Selçuklu Şehnamesi", d:"Divan", t:"Mesnevi"},
+            {y:"Mevlana", e:"Mesnevi", d:"Divan", t:"Tasavvuf"},
+            {y:"Mevlana", e:"Fihi Ma Fih", d:"Divan", t:"Sohbet"},
+            {y:"Mevlana", e:"Mecalis-i Seba", d:"Divan", t:"Vaaz"},
+            {y:"Gülşehri", e:"Mantıku't-Tayr", d:"Divan", t:"Alegorik Mesnevi"},
+            {y:"Aşık Paşa", e:"Garibname", d:"Divan", t:"Mesnevi"},
+            {y:"Şeyhi", e:"Harname", d:"Divan", t:"Hiciv/Mesnevi"},
+            {y:"Şeyhi", e:"Hüsrev ü Şirin", d:"Divan", t:"Mesnevi"},
+            {y:"Fuzuli", e:"Leyla ile Mecnun", d:"Divan", t:"Mesnevi"},
+            {y:"Fuzuli", e:"Şikayetname", d:"Divan", t:"Mektup"},
+            {y:"Fuzuli", e:"Beng ü Bade", d:"Divan", t:"Alegorik Mesnevi"},
+            {y:"Fuzuli", e:"Hadikatü's Süeda", d:"Divan", t:"Dini/Nesir"},
+            {y:"Ahmedi", e:"İskendername", d:"Divan", t:"Destan/Mesnevi"},
+            {y:"Ahmedi", e:"Cemşid ü Hurşid", d:"Divan", t:"Mesnevi"},
+            {y:"Baki", e:"Kanuni Mersiyesi", d:"Divan", t:"Mersiye"},
+            {y:"Nabi", e:"Hayriyye", d:"Divan", t:"Öğüt/Mesnevi"},
+            {y:"Nabi", e:"Hayrabad", d:"Divan", t:"Aşk/Mesnevi"},
+            {y:"Nabi", e:"Tuhfetü'l Harameyn", d:"Divan", t:"Gezi"},
+            {y:"Nef'i", e:"Siham-ı Kaza", d:"Divan", t:"Hiciv"},
+            {y:"Şeyh Galip", e:"Hüsn ü Aşk", d:"Divan", t:"Sembolik Mesnevi"},
+            {y:"Katip Çelebi", e:"Cihannüma", d:"Divan", t:"Coğrafya"},
+            {y:"Katip Çelebi", e:"Keşfü'z Zünun", d:"Divan", t:"Bibliyografya"},
+            {y:"Evliya Çelebi", e:"Seyahatname", d:"Divan", t:"Gezi"},
+            {y:"Mercimek Ahmet", e:"Kabusname", d:"Divan", t:"Sade Nesir"},
+            {y:"Sinan Paşa", e:"Tazarru-name", d:"Divan", t:"Süslü Nesir"},
+            {y:"Seydi Ali Reis", e:"Mir'atü'l Memalik", d:"Divan", t:"Gezi/Anı"},
+            {y:"Nergisi", e:"Hamse", d:"Divan", t:"Süslü Nesir"},
+            {y:"Veled Çelebi", e:"İbtidaname", d:"Divan", t:"Mesnevi"},
+
+            // TANZİMAT DÖNEMİ - I. KUŞAK
+            {y:"İbrahim Şinasi", e:"Şair Evlenmesi", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"İbrahim Şinasi", e:"Tercüme-i Manzume", d:"Tanzimat I", t:"Şiir Çevirisi"},
+            {y:"İbrahim Şinasi", e:"Durub-ı Emsal-i Osmaniye", d:"Tanzimat I", t:"Atasözleri"},
+            {y:"İbrahim Şinasi", e:"Müntehabat-ı Eşar", d:"Tanzimat I", t:"Şiir"},
+            {y:"Namık Kemal", e:"İntibah", d:"Tanzimat I", t:"Psikolojik Roman"},
+            {y:"Namık Kemal", e:"Cezmi", d:"Tanzimat I", t:"Tarihi Roman"},
+            {y:"Namık Kemal", e:"Vatan Yahut Silistre", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Namık Kemal", e:"Zavallı Çocuk", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Namık Kemal", e:"Akif Bey", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Namık Kemal", e:"Celaleddin Harzemşah", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Namık Kemal", e:"Kara Bela", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Namık Kemal", e:"Tahrib-i Harabat", d:"Tanzimat I", t:"Eleştiri"},
+            {y:"Namık Kemal", e:"Takip", d:"Tanzimat I", t:"Eleştiri"},
+            {y:"Namık Kemal", e:"Renan Müdafaanamesi", d:"Tanzimat I", t:"Eleştiri"},
+            {y:"Namık Kemal", e:"Magosa Hatıraları", d:"Tanzimat I", t:"Anı"},
+            {y:"Ziya Paşa", e:"Terci-i Bent", d:"Tanzimat I", t:"Şiir"},
+            {y:"Ziya Paşa", e:"Terkib-i Bent", d:"Tanzimat I", t:"Şiir"},
+            {y:"Ziya Paşa", e:"Zafername", d:"Tanzimat I", t:"Hiciv"},
+            {y:"Ziya Paşa", e:"Harabat", d:"Tanzimat I", t:"Antoloji"},
+            {y:"Ziya Paşa", e:"Defter-i Amal", d:"Tanzimat I", t:"Anı"},
+            {y:"Ziya Paşa", e:"Eş'ar-ı Ziya", d:"Tanzimat I", t:"Şiir"},
+            {y:"Ahmet Mithat Efendi", e:"Felatun Bey ile Rakım Efendi", d:"Tanzimat I", t:"Roman"},
+            {y:"Ahmet Mithat Efendi", e:"Letaif-i Rivayat", d:"Tanzimat I", t:"Hikaye Seti"},
+            {y:"Ahmet Mithat Efendi", e:"Henüz On Yedi Yaşında", d:"Tanzimat I", t:"Roman"},
+            {y:"Ahmet Mithat Efendi", e:"Hasan Mellah", d:"Tanzimat I", t:"Macera Romanı"},
+            {y:"Ahmet Mithat Efendi", e:"Hüseyin Fellah", d:"Tanzimat I", t:"Macera Romanı"},
+            {y:"Ahmet Mithat Efendi", e:"Dünyaya İkinci Geliş", d:"Tanzimat I", t:"Roman"},
+            {y:"Ahmet Mithat Efendi", e:"Jön Türk", d:"Tanzimat I", t:"Roman"},
+            {y:"Ahmet Mithat Efendi", e:"Müşahedat", d:"Tanzimat I", t:"Roman"},
+            {y:"Şemsettin Sami", e:"Taaşşuk-ı Talat ve Fitnat", d:"Tanzimat I", t:"İlk Roman"},
+            {y:"Şemsettin Sami", e:"Kamus-ı Türkî", d:"Tanzimat I", t:"Sözlük"},
+            {y:"Ahmet Vefik Paşa", e:"Müntehabat-ı Durub-ı Emsal", d:"Tanzimat I", t:"Atasözleri"},
+            {y:"Ahmet Vefik Paşa", e:"Lehçe-i Osmani", d:"Tanzimat I", t:"Sözlük"},
+            {y:"Ahmet Vefik Paşa", e:"Şecere-i Türkî", d:"Tanzimat I", t:"Tarih"},
+            {y:"Ahmet Vefik Paşa", e:"Zor Nikah", d:"Tanzimat I", t:"Tiyatro/Moliere"},
+            {y:"Ahmet Vefik Paşa", e:"Meraki", d:"Tanzimat I", t:"Tiyatro/Moliere"},
+            {y:"Direktör Ali Bey", e:"Kokona Yatıyor", d:"Tanzimat I", t:"Tiyatro"},
+            {y:"Direktör Ali Bey", e:"Lehçetü'l Hakayık", d:"Tanzimat I", t:"Mizah Sözlüğü"},
+            {y:"Direktör Ali Bey", e:"Seyahat Jurnali", d:"Tanzimat I", t:"Gezi Notları"},
+
+            // TANZİMAT DÖNEMİ - II. KUŞAK
+            {y:"Recaizade Mahmut Ekrem", e:"Araba Sevdası", d:"Tanzimat II", t:"Realist Roman"},
+            {y:"Recaizade Mahmut Ekrem", e:"Zemzeme", d:"Tanzimat II", t:"Şiir"},
+            {y:"Recaizade Mahmut Ekrem", e:"Pejmürde", d:"Tanzimat II", t:"Şiir"},
+            {y:"Recaizade Mahmut Ekrem", e:"Talim-i Edebiyat", d:"Tanzimat II", t:"Teori"},
+            {y:"Recaizade Mahmut Ekrem", e:"Takdir-i Elhan", d:"Tanzimat II", t:"Eleştiri"},
+            {y:"Recaizade Mahmut Ekrem", e:"Afife Anjelik", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Recaizade Mahmut Ekrem", e:"Çok Bilen Çok Yanılır", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Recaizade Mahmut Ekrem", e:"Muhsin Bey", d:"Tanzimat II", t:"Hikaye"},
+            {y:"Abdülhak Hamit Tarhan", e:"Makber", d:"Tanzimat II", t:"Şiir"},
+            {y:"Abdülhak Hamit Tarhan", e:"Sahra", d:"Tanzimat II", t:"Pastoral Şiir"},
+            {y:"Abdülhak Hamit Tarhan", e:"Ölü", d:"Tanzimat II", t:"Şiir"},
+            {y:"Abdülhak Hamit Tarhan", e:"Hacle", d:"Tanzimat II", t:"Şiir"},
+            {y:"Abdülhak Hamit Tarhan", e:"Eşber", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"Finten", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"İçli Kız", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"Liberté", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"Nesteren", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"Tarık", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Abdülhak Hamit Tarhan", e:"Duhter-i Hindu", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Samipaşazade Sezai", e:"Sergüzeşt", d:"Tanzimat II", t:"Roman"},
+            {y:"Samipaşazade Sezai", e:"Küçük Şeyler", d:"Tanzimat II", t:"Modern Hikaye"},
+            {y:"Samipaşazade Sezai", e:"Rumuzu'l Edep", d:"Tanzimat II", t:"Deneme/Sohbet"},
+            {y:"Samipaşazade Sezai", e:"Şir", d:"Tanzimat II", t:"Tiyatro"},
+            {y:"Nabizade Nazım", e:"Karabibik", d:"Tanzimat II", t:"Köy Romanı"},
+            {y:"Nabizade Nazım", e:"Zehra", d:"Tanzimat II", t:"Psikolojik Deneme"},
+            {y:"Nabizade Nazım", e:"Haspa", d:"Tanzimat II", t:"Hikaye"},
+            {y:"Nabizade Nazım", e:"Yadigarlarım", d:"Tanzimat II", t:"Anı/Hikaye"},
+            {y:"Muallim Naci", e:"Demdeme", d:"Tanzimat II", t:"Eleştiri"},
+            {y:"Muallim Naci", e:"Ateşpare", d:"Tanzimat II", t:"Şiir"},
+            {y:"Muallim Naci", e:"Şerare", d:"Tanzimat II", t:"Şiir"},
+            {y:"Muallim Naci", e:"Füruzan", d:"Tanzimat II", t:"Şiir"},
+            {y:"Muallim Naci", e:"Ömer'in Çocukluğu", d:"Tanzimat II", t:"Anı"},
+            {y:"Muallim Naci", e:"Lügat-ı Naci", d:"Tanzimat II", t:"Sözlük"},
+            {y:"Muallim Naci", e:"Iskahat-ı Edebiyye", d:"Tanzimat II", t:"Terimler"},
+
+            // SERVETİFÜNUN EDEBİYATI
+            {y:"Tevfik Fikret", e:"Rübab-ı Şikeste", d:"Servetifünun", t:"Şiir"},
+            {y:"Tevfik Fikret", e:"Rübabın Cevabı", d:"Servetifünun", t:"Şiir"},
+            {y:"Tevfik Fikret", e:"Haluk'un Defteri", d:"Servetifünun", t:"Şiir"},
+            {y:"Tevfik Fikret", e:"Şermin", d:"Servetifünun", t:"Çocuk Şiiri"},
+            {y:"Tevfik Fikret", e:"Tarih-i Kadim", d:"Servetifünun", t:"Şiir"},
+            {y:"Halit Ziya Uşaklıgil", e:"Aşk-ı Memnu", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Mai ve Siyah", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Kırık Hayatlar", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Nemide", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Sefile", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Bir Ölünün Defteri", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Ferdi ve Şürekası", d:"Servetifünun", t:"Roman"},
+            {y:"Halit Ziya Uşaklıgil", e:"Solgun Demet", d:"Servetifünun", t:"Hikaye"},
+            {y:"Halit Ziya Uşaklıgil", e:"Bir Yazın Tarihi", d:"Servetifünun", t:"Hikaye"},
+            {y:"Halit Ziya Uşaklıgil", e:"Mensur Şiirler", d:"Servetifünun", t:"Mensur Şiir"},
+            {y:"Halit Ziya Uşaklıgil", e:"Mezardan Sesler", d:"Servetifünun", t:"Mensur Şiir"},
+            {y:"Halit Ziya Uşaklıgil", e:"Kırk Yıl", d:"Servetifünun", t:"Anı"},
+            {y:"Halit Ziya Uşaklıgil", e:"Saray ve Ötesi", d:"Servetifünun", t:"Anı"},
+            {y:"Halit Ziya Uşaklıgil", e:"Bir Acı Hikaye", d:"Servetifünun", t:"Anı"},
+            {y:"Mehmet Rauf", e:"Eylül", d:"Servetifünun", t:"Psikolojik Roman"},
+            {y:"Mehmet Rauf", e:"Ferda-yı Garam", d:"Servetifünun", t:"Roman"},
+            {y:"Mehmet Rauf", e:"Genç Kız Kalbi", d:"Servetifünun", t:"Roman"},
+            {y:"Mehmet Rauf", e:"Karanfil ve Yasemin", d:"Servetifünun", t:"Roman"},
+            {y:"Mehmet Rauf", e:"Halas", d:"Servetifünun", t:"Milli Mücadele"},
+            {y:"Mehmet Rauf", e:"Siyah İnciler", d:"Servetifünun", t:"Mensur Şiir"},
+            {y:"Mehmet Rauf", e:"Pençe", d:"Servetifünun", t:"Tiyatro"},
+            {y:"Mehmet Rauf", e:"Sansar", d:"Servetifünun", t:"Tiyatro"},
+            {y:"Cenap Şahabettin", e:"Tamat", d:"Servetifünun", t:"Şiir"},
+            {y:"Cenap Şahabettin", e:"Elhan-ı Şita", d:"Servetifünun", t:"Şiir"},
+            {y:"Cenap Şahabettin", e:"Hac Yolunda", d:"Servetifünun", t:"Gezi"},
+            {y:"Cenap Şahabettin", e:"Avrupa Mektupları", d:"Servetifünun", t:"Gezi"},
+            {y:"Cenap Şahabettin", e:"Afak-ı Irak", d:"Servetifünun", t:"Gezi"},
+            {y:"Cenap Şahabettin", e:"Suriye Mektupları", d:"Servetifünun", t:"Gezi"},
+            {y:"Cenap Şahabettin", e:"Tiryaki Sözleri", d:"Servetifünun", t:"Vecize"},
+            {y:"Cenap Şahabettin", e:"Evrak-ı Eyyam", d:"Servetifünun", t:"Makale/Deneme"},
+            {y:"Cenap Şahabettin", e:"Nesr-i Harp", d:"Servetifünun", t:"Makale"},
+            {y:"Cenap Şahabettin", e:"Nesr-i Sulh", d:"Servetifünun", t:"Makale"},
+            {y:"Cenap Şahabettin", e:"Yalan", d:"Servetifünun", t:"Tiyatro"},
+            {y:"Cenap Şahabettin", e:"Körebe", d:"Servetifünun", t:"Tiyatro"},
+            {y:"Hüseyin Cahit Yalçın", e:"Nadide", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Cahit Yalçın", e:"Hayal İçinde", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Cahit Yalçın", e:"Edebiyat ve Hukuk", d:"Servetifünun", t:"Makale"},
+            {y:"Hüseyin Cahit Yalçın", e:"Kavgalarım", d:"Servetifünun", t:"Eleştiri"},
+            {y:"Hüseyin Cahit Yalçın", e:"Hayat-ı Muhayyel", d:"Servetifünun", t:"Hikaye"},
+            {y:"Süleyman Nazif", e:"Gizli Figanlar", d:"Servetifünun", t:"Şiir"},
+            {y:"Süleyman Nazif", e:"Kara Bir Gün", d:"Servetifünun", t:"Makale"},
+            {y:"Süleyman Nazif", e:"Batarya ile Ateş", d:"Servetifünun", t:"Şiir/Düzyazı"},
+            {y:"Süleyman Nazif", e:"Malta Geceleri", d:"Servetifünun", t:"Şiir/Düzyazı"},
+            {y:"Süleyman Nazif", e:"Çal Çoban Çal", d:"Servetifünun", t:"Düzyazı"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Şıpsevdi", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Mürebbiye", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Metres", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Tesadüf", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Şık", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"İffet", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Kuyruklu Yıldız Altında Bir İzdivaç", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Gulyabani", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Efsunçu Baba", d:"Servetifünun", t:"Roman"},
+            {y:"Hüseyin Rahmi Gürpınar", e:"Ben Deli miyim?", d:"Servetifünun", t:"Roman"},
+            {y:"Ahmet Rasim", e:"Eşkâl-i Zaman", d:"Servetifünun", t:"Fıkra"},
+            {y:"Ahmet Rasim", e:"Gülüp Ağladıklarım", d:"Servetifünun", t:"Fıkra"},
+            {y:"Ahmet Rasim", e:"Falaka", d:"Servetifünun", t:"Anı"},
+            {y:"Ahmet Rasim", e:"Gecelerim", d:"Servetifünun", t:"Anı"},
+            {y:"Ahmet Rasim", e:"Muharrir Bu Ya", d:"Servetifünun", t:"Deneme/Sohbet"},
+            {y:"Ahmet Rasim", e:"Şehir Mektupları", d:"Servetifünun", t:"Fıkra"},
+            {y:"Ahmet Rasim", e:"Ramadan Sohbetleri", d:"Servetifünun", t:"Deneme"},
+
+            // FECRİATİ EDEBİYATI
+            {y:"Ahmet Haşim", e:"Göl Saatleri", d:"Fecriati", t:"Şiir"},
+            {y:"Ahmet Haşim", e:"Piyale", d:"Fecriati", t:"Şiir"},
+            {y:"Ahmet Haşim", e:"Bize Göre", d:"Fecriati", t:"Fıkra/Deneme"},
+            {y:"Ahmet Haşim", e:"Gurabahane-i Laklakan", d:"Fecriati", t:"Fıkra/Deneme"},
+            {y:"Ahmet Haşim", e:"Frankfurt Seyahatnamesi", d:"Fecriati", t:"Gezi"},
+            {y:"Tahsin Nahit", e:"Adalar, Kamer ve Zühre", d:"Fecriati", t:"Şiir"},
+            {y:"Tahsin Nahit", e:"Jön Türk", d:"Fecriati", t:"Tiyatro"},
+            {y:"Emin Bülent Serdaroğlu", e:"Kin", d:"Fecriati", t:"Şiir"},
+
+            // MİLLİ EDEBİYAT
+            {y:"Ömer Seyfettin", e:"Bomba", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Beyaz Lale", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Harem", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Efruz Bey", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Ömer Seyfettin", e:"Yalnız Efe", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Ömer Seyfettin", e:"Kaşağı", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"İlk Düşen Ak", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Yüksek Ökçeler", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Gizli Mabet", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Bahar ve Kelebekler", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Pembe İncili Kaftan", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Forsa", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ömer Seyfettin", e:"Başını Vermeyen Şehit", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Ziya Gökalp", e:"Kızıl Elma", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Ziya Gökalp", e:"Yeni Hayat", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Ziya Gökalp", e:"Altın Işık", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Ziya Gökalp", e:"Türkçülüğün Esasları", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Ziya Gökalp", e:"Türkleşmek, İslamlaşmak, Muasırlaşmak", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Ziya Gökalp", e:"Türk Medeniyet Tarihi", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Ziya Gökalp", e:"Malta Mektupları", d:"Milli Edebiyat", t:"Mektup"},
+            {y:"Ali Canip Yöntem", e:"Geçtiğim Yol", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Ali Canip Yöntem", e:"Milli Edebiyat Meselesi", d:"Milli Edebiyat", t:"Eleştiri"},
+            {y:"Zeki Velidi Togan", e:"Türkistan Tarihi", d:"Milli Edebiyat", t:"Tarih"},
+            {y:"Mehmet Fuat Köprülü", e:"Türk Edebiyatında İlk Mutasavvıflar", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Mehmet Fuat Köprülü", e:"Türk Edebiyatı Tarihi", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Mehmet Fuat Köprülü", e:"Türkiye Tarihi", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Mehmet Fuat Köprülü", e:"Edebiyat Araştırmaları", d:"Milli Edebiyat", t:"İnceleme"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Kiralık Konak", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Nur Baba", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Hüküm Gecesi", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Sodom ve Gomore", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Yaban", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Ankara", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Bir Sürgün", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Panorama", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Hep O Şarkı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Bir Serencam", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Rahmet", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Erenlerin Bağından", d:"Milli Edebiyat", t:"Mensur Şiir"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Okun Ucundan", d:"Milli Edebiyat", t:"Mensur Şiir"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Zoraki Diplomat", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Anamın Kitabı", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Vatan Yolunda", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Politikada 45 Yıl", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Yakup Kadri Karaosmanoğlu", e:"Gençlik ve Edebiyat Hatıraları", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Halide Edib Adıvar", e:"Seviye Talip", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Handan", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Son Eseri", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Yeni Turan", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Mev'ut Hüküm", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Ateşten Gömlek", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Vurun Kahpeye", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Kalp Ağrısı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Zeyno'nun Oğlu", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Sinekli Bakkal", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Tatarcık", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Sonsuz Panayır", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Döner Ayna", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Akile Hanım Sokağı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Kerim Ustanın Oğlu", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Sevda Sokağı Komedyası", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Çaresaz", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Hayat Parçaları", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Halide Edib Adıvar", e:"Harap Mabetler", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Halide Edib Adıvar", e:"Dağa Çıkan Kurt", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Halide Edib Adıvar", e:"İzmir'den Bursa'ya", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Halide Edib Adıvar", e:"Kubbede Kalan Hoş Sada", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Halide Edib Adıvar", e:"Kenan Çobanları", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Halide Edib Adıvar", e:"Maske ve Ruh", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Halide Edib Adıvar", e:"Mor Salkımlı Ev", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Halide Edib Adıvar", e:"Türk'ün Ateşle İmtihanı", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Reşat Nuri Güntekin", e:"Çalıkuşu", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Gizli El", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Damga", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Dudaktan Kalbe", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Akşam Güneşi", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Bir Kadın Düşmanı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Yeşil Gece", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Acımak", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Yaprak Dökümü", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Kızılcık Dalları", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Gökyüzü", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Eski Hastalık", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Ateş Gecesi", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Değirmen", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Miskinler Tekkesi", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Harabelerin Çiçeği", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Kavak Yelleri", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Son Sığınak", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Kan Davası", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Reşat Nuri Güntekin", e:"Tanrı Misafiri", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Reşat Nuri Güntekin", e:"Sönmüş Yıldızlar", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Reşat Nuri Güntekin", e:"Leyla ile Mecnun", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Reşat Nuri Güntekin", e:"Olağan İşler", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Reşat Nuri Güntekin", e:"Hançer", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Eski Şarkı", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Ümit Mektebi", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Gazeteci Düşmanı", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Şemsiye Hırsızı", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"İhtiyar Serseri", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Taş Parçası", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Balıkesir Muhasebecisi", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Tanrı Dağı Ziyafeti", d:"Milli Edebiyat", t:"Tiyatro"},
+            {y:"Reşat Nuri Güntekin", e:"Anadolu Notları", d:"Milli Edebiyat", t:"Gezi"},
+            {y:"Refik Halit Karay", e:"İstanbul'un İç Yüzü", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Yezid'in Kızı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Çete", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Sürgün", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Anahtar", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Bu Bizim Hayatımız", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Nilgün", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Yeraltında Dünya Var", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Dişi Örümcek", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Bugünün Saraylısı", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"2000 Yılının Sevgilisi", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"İki Cisimli Kadın", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Karlı Dağdaki Ateş", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Dört Yapraklı Yonca", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Sonuncu Kadeh", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Yerini Seven Çiçek", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Yüzer Gezer", d:"Milli Edebiyat", t:"Roman"},
+            {y:"Refik Halit Karay", e:"Memleket Hikayeleri", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Refik Halit Karay", e:"Gurbet Hikayeleri", d:"Milli Edebiyat", t:"Hikaye"},
+            {y:"Refik Halit Karay", e:"Sakın Aldanma İnanma Kanma", d:"Milli Edebiyat", t:"Mizah"},
+            {y:"Refik Halit Karay", e:"Kirpi'nin Dedikleri", d:"Milli Edebiyat", t:"Mizah/Hiciv"},
+            {y:"Refik Halit Karay", e:"Ago Paşa'nın Hatıratı", d:"Milli Edebiyat", t:"Mizah"},
+            {y:"Refik Halit Karay", e:"Ay Peşinde", d:"Milli Edebiyat", t:"Mizah"},
+            {y:"Refik Halit Karay", e:"Guguklu Saat", d:"Milli Edebiyat", t:"Mizah"},
+            {y:"Refik Halit Karay", e:"Bir Ömür Boyunca", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Refik Halit Karay", e:"Üç Nesil Üç Hayat", d:"Milli Edebiyat", t:"Anı"},
+            {y:"Mehmet Akif Ersoy", e:"Safahat", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Süleymaniye Kürsüsünde", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Hakkın Sesleri", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Fatih Kürsüsünde", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Hatıralar", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Asım", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Mehmet Akif Ersoy", e:"Gölgeler", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Yahya Kemal Beyatlı", e:"Kendi Gök Kubbemiz", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Yahya Kemal Beyatlı", e:"Eski Şiirin Rüzgarıyla", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Yahya Kemal Beyatlı", e:"Rubailer", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Yahya Kemal Beyatlı", e:"Bitmemiş Şiirler", d:"Milli Edebiyat", t:"Şiir"},
+            {y:"Yahya Kemal Beyatlı", e:"Aziz İstanbul", d:"Milli Edebiyat", t:"Deneme"},
+            {y:"Yahya Kemal Beyatlı", e:"Eğil Dağlar", d:"Milli Edebiyat", t:"Makale"},
+            {y:"Yahya Kemal Beyatlı", e:"Edebiyata Dair", d:"Milli Edebiyat", t:"Makale"},
+            {y:"Yahya Kemal Beyatlı", e:"Siyasi ve Edebi Portreler", d:"Milli Edebiyat", t:"Biyografi"},
+            {y:"Yahya Kemal Beyatlı", e:"Çocukluğum, Gençliğim, Siyasi ve Edebi Hatıralarım", d:"Milli Edebiyat", t:"Anı"},
+
+            // CUMHURİYET DÖNEMİ - ŞİİR (Yedi Meşaleciler, Garipçiler, II. Yeni vb.)
+            {y:"Cevdet Kudret", e:"Birinci Perde", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cevdet Kudret", e:"Sınıf Arkadaşları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ziya Osman Saba", e:"Sebil ve Güvercinler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ziya Osman Saba", e:"Geçen Zaman", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ziya Osman Saba", e:"Nefes Almak", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ziya Osman Saba", e:"Mesut İnsanlar Fotoğrafhanesi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ziya Osman Saba", e:"Değişen İstanbul", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Yaşar Nabi Nayır", e:"Kahramanlar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Yaşar Nabi Nayır", e:"Onar Mısra", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sabri Esat Siyavuşgil", e:"Odalar ve Sofalar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Kenan Hulusi Koray", e:"Bir Yudum Su", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Kenan Hulusi Koray", e:"Bahar Hikayeleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Kenan Hulusi Koray", e:"Osmanoflar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Vasfi Mahir Kocatürk", e:"Tunç Sesleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Muammer Lütfi Bahşi", e:"Yedi Meşale", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Örümcek Ağı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Kaldırımlar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Ben ve Ötesi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Sonsuzluk Kervanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Çile", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necip Fazıl Kısakürek", e:"Bir Adam Yaratmak", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necip Fazıl Kısakürek", e:"Tohum", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necip Fazıl Kısakürek", e:"Reis Bey", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necip Fazıl Kısakürek", e:"Künye", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necip Fazıl Kısakürek", e:"Para", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necip Fazıl Kısakürek", e:"Nam-ı Diğer Parmaksız Salih", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Nazım Hikmet", e:"835 Satır", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Jokond ile Si-Ya-U", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Varan 3", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"1+1=1", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Sesini Kaybeden Şehir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Benerci Kendini Niçin Öldürdü?", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Gece Gelen Telgraf", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Portreler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Taranta Babu'ya Mektuplar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Simavne Kadısı Oğlu Şeyh Bedrettin Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Kurtuluş Savaşı Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Memleketimden İnsan Manzaraları", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nazım Hikmet", e:"Kafatası", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Nazım Hikmet", e:"Bir Ölü Evi", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Nazım Hikmet", e:"Unutulan Adam", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Nazım Hikmet", e:"Ferhad ile Şirin", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Nazım Hikmet", e:"Yaşamak Güzel Şey Be Kardeşim", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazım Hikmet", e:"Kan Konuşmaz", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Mahur Beste", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Huzur", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Sahnenin Dışındakiler", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Saatleri Ayarlama Enstitüsü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Aydaki Kadın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Abdullah Efendi'nin Rüyaları", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Yaz Yağmuru", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Beş Şehir", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Ahmet Hamdi Tanpınar", e:"Yaşadığım Gibi", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Ahmet Hamdi Tanpınar", e:"19. Asır Türk Edebiyatı Tarihi", d:"Cumhuriyet", t:"İnceleme"},
+            {y:"Peyami Safa", e:"Sözde Kızlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Şimşek", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Mahşer", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Bir Akşamdı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Canan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Dokuzuncu Hariciye Koğuşu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Fatih-Harbiye", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Attila", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Bir Tereddüdün Romanı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Matmazel Noraliya'nın Koltuğu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Yalnızız", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Biz İnsanlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Peyami Safa", e:"Cingöz Recai Serisi", d:"Cumhuriyet", t:"Polisiye"},
+            {y:"Tarık Buğra", e:"Küçük Ağa", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Küçük Ağa Ankara'da", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"İbişin Rüyası", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Firavun İmanı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Gençliğim Eyvah", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Dönemeçte", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Yalnızlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Yağmur Beklerken", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Buğra", e:"Osmancık", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sabahattin Ali", e:"Kuyucaklı Yusuf", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sabahattin Ali", e:"İçimizdeki Şeytan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sabahattin Ali", e:"Kürk Mantolu Madonna", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sabahattin Ali", e:"Değirmen", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sabahattin Ali", e:"Kağnı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sabahattin Ali", e:"Ses", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sabahattin Ali", e:"Yeni Dünya", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sabahattin Ali", e:"Sırça Köşk", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sabahattin Ali", e:"Dağlar ve Rüzgar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Kemal Tahir", e:"Sağırdere", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Esir Şehrin İnsanları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Körduman", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Rahmet Yolları Kesti", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Yedi Çınar Yaylası", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Köyün Kamburu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Esir Şehrin Mahpusu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Bozkırdaki Çekirdek", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Yorgun Savaşçı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Devlet Ana", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Kurt Kanunu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Yol Ayrımı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Namusçular", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Karılar Koğuşu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Hür Şehrin İnsanları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Damağacı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Kemal Tahir", e:"Büyük Mal", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Baba Evi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Avare Yıllar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Murtaza", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Cemile", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Bereketli Topraklar Üzerinde", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Suçlu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Devlet Kuşu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Vukuat Var", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Gavurun Kızı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Dünya Evi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Hanımın Çiftliği", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Arayış", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Gurbet Kuşları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Sokakların Çocuğu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Kanlı Topraklar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Bir Filiz Vardı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Müfettişler Müfettişi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Kemal", e:"Ekmek Kavgası", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Orhan Kemal", e:"72. Koğuş", d:"Cumhuriyet", t:"Hikaye/Tiyatro"},
+            {y:"Yaşar Kemal", e:"İnce Memed", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Teneke", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Hüyükteki Nar Ağacı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Orta Direk", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Yer Demir Gök Bakır", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Ölmez Otu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Akçasazın Ağaları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Demirciler Çarşısı Cinayeti", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Yusufçuk Yusuf", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Yılanı Öldürseler", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Al Gözüm Seyreyle Salih", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Kuşlar da Gitti", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Deniz Küstü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yaşar Kemal", e:"Sarı Sıcak", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Yaşar Kemal", e:"Allah'ın Askerleri", d:"Cumhuriyet", t:"Röportaj"},
+            {y:"Fakir Baykurt", e:"Yılanların Öcü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Irazca'nın Dirliği", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Onuncu Köy", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Amerikan Sargısı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Tırpan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Köygöçüren", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Keklik", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Kaplumbağalar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Fakir Baykurt", e:"Can Parası", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Talip Apaydın", e:"Sarı Traktör", d:"Cumhuriyet", t:"Roman"},
+            {y:"Talip Apaydın", e:"Yarbükü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Talip Apaydın", e:"Emmioğlu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Talip Apaydın", e:"Ortakçılar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Talip Apaydın", e:"Define", d:"Cumhuriyet", t:"Roman"},
+            {y:"Talip Apaydın", e:"Yoz Duvar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"İkinci Dünya", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Bir Şehrin İki Kapısı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Yılan Hikayesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Onbinlerin Dönüşü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Kalpaklılar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Doludizgin", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Bir Karış Toprak", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Bir Çift Öküz", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"İzmir'in İçinde", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Tartışma", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Eski Toprak", d:"Cumhuriyet", t:"Roman"},
+            {y:"Samim Kocagöz", e:"Sam Amca", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Necati Cumalı", e:"Tütün Zamanı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Necati Cumalı", e:"Yağmurlar ve Topraklar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Necati Cumalı", e:"Acı Tütün", d:"Cumhuriyet", t:"Roman"},
+            {y:"Necati Cumalı", e:"Susuz Yaz", d:"Cumhuriyet", t:"Hikaye/Tiyatro"},
+            {y:"Necati Cumalı", e:"Ay Büyürken Uyuyamam", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Necati Cumalı", e:"Kızılçullu Yolu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necati Cumalı", e:"Harbe Gidenin Şarkısı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necati Cumalı", e:"Nalınlar", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Necati Cumalı", e:"Derya Gülü", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Abbas Sayar", e:"Yılkı Atı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Abbas Sayar", e:"Çelo", d:"Cumhuriyet", t:"Roman"},
+            {y:"Abbas Sayar", e:"Can Şenliği", d:"Cumhuriyet", t:"Roman"},
+            {y:"Abbas Sayar", e:"Dik Bayır", d:"Cumhuriyet", t:"Roman"},
+            {y:"Dursun Akçam", e:"Kanlı Dere'nin Kurtları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Dursun Akçam", e:"Ölü Ekmeği", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oğuz Atay", e:"Tutunamayanlar", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Oğuz Atay", e:"Tehlikeli Oyunlar", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Oğuz Atay", e:"Bir Bilim Adamının Romanı", d:"Cumhuriyet", t:"Biyografik Roman"},
+            {y:"Oğuz Atay", e:"Eylembilim", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oğuz Atay", e:"Korkuyu Beklerken", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oğuz Atay", e:"Oyunlarla Yaşayanlar", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Yusuf Atılgan", e:"Aylak Adam", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Yusuf Atılgan", e:"Anayurt Oteli", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Yusuf Atılgan", e:"Canistan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Yusuf Atılgan", e:"Bodur Minareden Öte", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Adalet Ağaoğlu", e:"Ölmeye Yatmak", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Adalet Ağaoğlu", e:"Fikrimin İnce Gülü", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Adalet Ağaoğlu", e:"Bir Düğün Gecesi", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Adalet Ağaoğlu", e:"Yaz Sonu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Adalet Ağaoğlu", e:"Üç Beş Kişi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Adalet Ağaoğlu", e:"Hayır", d:"Cumhuriyet", t:"Roman"},
+            {y:"Adalet Ağaoğlu", e:"Ruh Üşümesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Adalet Ağaoğlu", e:"Romantik Bir Viyana Yazı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Adalet Ağaoğlu", e:"Yüksek Gerilim", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Adalet Ağaoğlu", e:"Hadi Gidelim", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Adalet Ağaoğlu", e:"Çatıdaki Çatlak", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Ferit Edgü", e:"Kimse", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Ferit Edgü", e:"O / Hakkari'de Bir Mevsim", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Ferit Edgü", e:"Eylül'ün Gölgesinde Bir Yazdı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ferit Edgü", e:"Kaçkınlar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ferit Edgü", e:"Bir Gemide", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ferit Edgü", e:"Çığlık", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ferit Edgü", e:"Binbir Gece", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ferit Edgü", e:"Doğu Öyküleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ferit Edgü", e:"İşte Deniz, Maria", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Vüs'at O. Bener", e:"Buzul Çağının Virüsü", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Vüs'at O. Bener", e:"Bay Muannit Sahtegi'nin Notları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Vüs'at O. Bener", e:"Dost", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Vüs'at O. Bener", e:"Yaşamasız", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Vüs'at O. Bener", e:"Ihlamur Ağacı", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Bilge Karasu", e:"Gece", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Bilge Karasu", e:"Kılavuz", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Bilge Karasu", e:"Troya'da Ölüm Vardı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Bilge Karasu", e:"Uzun Sürmüş Bir Günün Akşamı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Bilge Karasu", e:"Göçmüş Kediler Bahçesi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Bilge Karasu", e:"Kısmet Büfesi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Bilge Karasu", e:"Ne Kitapsız Ne Kedisiz", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Bilge Karasu", e:"Narla İncire Gazel", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Pınar Kür", e:"Yarın Yarın", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Pınar Kür", e:"Küçük Oyuncu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Pınar Kür", e:"Asılacak Kadın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Pınar Kür", e:"Bitmeyen Aşk", d:"Cumhuriyet", t:"Roman"},
+            {y:"Pınar Kür", e:"Bir Cinayet Romanı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Pınar Kür", e:"Sonuncu Sonbahar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Pınar Kür", e:"Akışı Olmayan Sular", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"İhsan Oktay Anar", e:"Puslu Kıtalar Atlası", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"İhsan Oktay Anar", e:"Kitab-ül Hiyel", d:"Cumhuriyet", t:"Roman"},
+            {y:"İhsan Oktay Anar", e:"Efrasiyab'ın Hikayeleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"İhsan Oktay Anar", e:"Amat", d:"Cumhuriyet", t:"Roman"},
+            {y:"İhsan Oktay Anar", e:"Suskunlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"İhsan Oktay Anar", e:"Yedinci Gün", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Cevdet Bey ve Oğulları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Sessiz Ev", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Beyaz Kale", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Kara Kitap", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Yeni Hayat", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Benim Adım Kırmızı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Kar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Masumiyet Müzesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Kafamda Bir Tuhaflık", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Kırmızı Saçlı Kadın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"Veba Geceleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Orhan Pamuk", e:"İstanbul: Hatıralar ve Şehir", d:"Cumhuriyet", t:"Anı"},
+            {y:"Leyla Erbil", e:"Tuhaf Bir Kadın", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Leyla Erbil", e:"Karanlığın Günü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Leyla Erbil", e:"Mektup Aşkları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Leyla Erbil", e:"Cüce", d:"Cumhuriyet", t:"Roman"},
+            {y:"Leyla Erbil", e:"Kalan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Leyla Erbil", e:"Tuhaf Bir Erkek", d:"Cumhuriyet", t:"Roman"},
+            {y:"Leyla Erbil", e:"Hallaç", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Leyla Erbil", e:"Gecede", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Leyla Erbil", e:"Eski Sevgili", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Latife Tekin", e:"Sevgili Arsız Ölüm", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Latife Tekin", e:"Berci Kristin Çöp Masalları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Gece Dersleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Buzdan Kılıçlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Aşk İşaretleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Ormanda Ölüm Yokmuş", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Unutma Bahçesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Muinar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Manves City", d:"Cumhuriyet", t:"Roman"},
+            {y:"Latife Tekin", e:"Sürüklenme", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sait Faik Abasıyanık", e:"Semaver", d:"Cumhuriyet", t:"Durum Hikayesi"},
+            {y:"Sait Faik Abasıyanık", e:"Sarnıç", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Şahmerdan", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Lüzumsuz Adam", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Mahalle Kahvesi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Havada Bulut", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Kumpanya", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Havuz Başı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Son Kuşlar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Alemdağda Var Bir Yılan", d:"Cumhuriyet", t:"Modern Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Az Şekerli", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sait Faik Abasıyanık", e:"Kayıp Aranıyor", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sait Faik Abasıyanık", e:"Medar-ı Maişet Motoru", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sait Faik Abasıyanık", e:"Şimdi Sevişme Vakti", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Memduh Şevket Esendal", e:"Ayaşlı ve Kiracıları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Memduh Şevket Esendal", e:"Miras", d:"Cumhuriyet", t:"Roman"},
+            {y:"Memduh Şevket Esendal", e:"Vassaf Bey", d:"Cumhuriyet", t:"Roman"},
+            {y:"Memduh Şevket Esendal", e:"Otlakçı", d:"Cumhuriyet", t:"Çehov Tarzı Hikaye"},
+            {y:"Memduh Şevket Esendal", e:"Mendil Altında", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Memduh Şevket Esendal", e:"Temiz Sevgiler", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Memduh Şevket Esendal", e:"Veysel Çavuş", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Memduh Şevket Esendal", e:"Sahan Külbastısı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Yaşasın Demokrasi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Tuş", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Şişhane'ye Yağmur Yağıyordu", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Ayışığında Çalışkur", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"On İkiye Bir Var", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Konçinalar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Sancho'nun Sabah Yürüyüşü", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Haldun Taner", e:"Keşanlı Ali Destanı", d:"Cumhuriyet", t:"Epik Tiyatro"},
+            {y:"Haldun Taner", e:"Gözlerimi Kaparım Vazifemi Yaparım", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Haldun Taner", e:"Zilli Zarife", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Haldun Taner", e:"Vatan Kurtaran Şaban", d:"Cumhuriyet", t:"Kabare"},
+            {y:"Haldun Taner", e:"Günün Adamı", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Haldun Taner", e:"Dışardakiler", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Haldun Taner", e:"Huzur Çıkmazı", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Haldun Taner", e:"Sersem Kocanın Kurnaz Karısı", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Atilla İlhan", e:"Duvar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Sisler Bulvarı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Yağmur Kaçağı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Ben Sana Mecburum", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Bela Çiçeği", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Yasak Sevişmek", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Elde Var Hüzün", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Korkunun Krallığı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Ayrılık Sevdaya Dahil", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Atilla İlhan", e:"Sokaktaki Adam", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Zenciler Birbirine Benzemez", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Kurtlar Sofrası", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Bıçağın Ucu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Sırtlan Payı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Yarayazma", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Dersaadet'te Ezan Sesleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Fena Halde Leman", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Haco Hanım Vay", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"O Sarışın Kurt", d:"Cumhuriyet", t:"Roman"},
+            {y:"Atilla İlhan", e:"Hangi Batı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Atilla İlhan", e:"Hangi Sol", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Atilla İlhan", e:"Hangi Seks", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cahit Sıtkı Tarancı", e:"Ömrümde Sükût", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Sıtkı Tarancı", e:"Otuz Beş Yaş", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Sıtkı Tarancı", e:"Düşten Güzel", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Sıtkı Tarancı", e:"Sonrası", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Sıtkı Tarancı", e:"Ziya'ya Mektuplar", d:"Cumhuriyet", t:"Mektup"},
+            {y:"Ahmet Muhip Dıranas", e:"Fahriye Abla", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Muhip Dıranas", e:"Olvido", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Muhip Dıranas", e:"Serenad", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Muhip Dıranas", e:"Gölgeler", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Ahmet Muhip Dıranas", e:"O Böyle İstemezdi", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Behçet Necatigil", e:"Kapalı Çarşı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Çevre", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Evler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Eski Toprak", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Arada", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Dar Çağ", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Yaz Dönemi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Divançe", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"İki Başına Yürümek", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Encam", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Zebra", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Kareler Aklar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Beyler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Söyleriz", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Sevgilerde", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Necatigil", e:"Edebiyatımızda İsimler Sözlüğü", d:"Cumhuriyet", t:"Başvuru"},
+            {y:"Behçet Necatigil", e:"Edebiyatımızda Eserler Sözlüğü", d:"Cumhuriyet", t:"Başvuru"},
+            {y:"Behçet Necatigil", e:"Bile Yazdı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Orhan Veli Kanık", e:"Garip", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"Vazgeçemediğim", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"Destan Gibi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"Yenisi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"Karşı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"Nasrettin Hoca Hikayeleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Veli Kanık", e:"La Fontaine Masalları", d:"Cumhuriyet", t:"Şiir Çevirisi"},
+            {y:"Melih Cevdet Anday", e:"Garip", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Rahatı Kaçan Ağaç", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Telgrafhane", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Yan Yana", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Kolları Bağlı Odysseus", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Göçebe Denizin Üstünde", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Teknenin Ölümü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Sözcükler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Ölümsüzlük Ardında Gılgamış", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Güneşte", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"Yağmurun Altında", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Melih Cevdet Anday", e:"İçerdekiler", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Melih Cevdet Anday", e:"Mikado'nun Çöpleri", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Melih Cevdet Anday", e:"Dört Oyun", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Melih Cevdet Anday", e:"Aylaklar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Melih Cevdet Anday", e:"Gizli Emir", d:"Cumhuriyet", t:"Roman"},
+            {y:"Melih Cevdet Anday", e:"İsa'nın Güncesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Melih Cevdet Anday", e:"Raziye", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Rifat Horozcu", e:"Garip", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Yaşayıp Ölmek Aşk ve Avarelik Üstüne Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Güzelleme", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Karga ile Tilki", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Aşağı Yukarı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Perçemli Sokak", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Oktay Rifat Horozcu", e:"Aşık Merdiveni", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Elleri Var Özgürlüğün", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Yeni Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Çobanıl Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Bir Cigara İçimi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Elifli", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Denize Doğru Konuşma", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Dilsiz ve Çıplak", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Koca Bir Yaz", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Oktay Rifat Horozcu", e:"Bir Kadının Penceresinden", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Rifat Horozcu", e:"Danaburnu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Rifat Horozcu", e:"Bay Lear", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Rifat Horozcu", e:"Kadınlar Arasında", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Oktay Rifat Horozcu", e:"Oyunlar", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Turgut Uyar", e:"Arz-ı Hal", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Türkiyem", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Dünyanın En Güzel Arabistanı", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Turgut Uyar", e:"Tütünler Islak", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Her Pazartesi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Divan", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Toplandılar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Kayayı Delen İncir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Dün Yok mu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Büyük Saat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Turgut Uyar", e:"Korkulu Ustalık", d:"Cumhuriyet", t:"Eleştiri"},
+            {y:"Edip Cansever", e:"İkindi Üstü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Dirlik Düzenlik", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Yerçekimli Karanfil", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Edip Cansever", e:"Umutsuzlar Parkı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Petrol", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Nerde Antigone", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Tragedyalar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Çağrılmayan Yakup", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Kirli Ağustos", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Sonrası Kalır", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Ben Ruhi Bey Nasılım", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Sevda ile Sevgi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Şairin Seyir Defteri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Eylülün Sesiyle", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Bezik Oynayan Kadınlar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"İlkyaz Şikayetçileri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Edip Cansever", e:"Oteller Kenti", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Üvercinka", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Cemal Süreya", e:"Göçebe", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Beni Öp Sonra Doğur Beni", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Sevda Sözleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Güz Bitigi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Sıcak Nal", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemal Süreya", e:"Şapkam Dolu Çiçekle", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemal Süreya", e:"Günübirlik", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemal Süreya", e:"On Üç Günün Mektupları", d:"Cumhuriyet", t:"Mektup"},
+            {y:"Cemal Süreya", e:"99 Yüz", d:"Cumhuriyet", t:"Portre"},
+            {y:"Cemal Süreya", e:"Folklor Şiire Düşman", d:"Cumhuriyet", t:"Makale"},
+            {y:"Ece Ayhan", e:"Kınar Hanım'ın Denizleri", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Ece Ayhan", e:"Bakışsız Bir Kedi Kara", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Ortodokslular", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Devlet ve Tabiat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Yort Savul", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Zambaklı Padişah", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Çok Eski Adıyladır", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ece Ayhan", e:"Sivil Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Körfez", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Sezai Karakoç", e:"Şahdamar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Hızırla Kırk Saat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Sesler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Taha'nın Kitabı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Gül Muştusu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Zamana Adanmış Sözler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Ayinler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Leyla ile Mecnun", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Ateş Dansı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Alınyazısı Saati", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Monna Rosa", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Gün Doğmadan", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sezai Karakoç", e:"Mağara ve Işık", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sezai Karakoç", e:"Edebiyat Yazıları", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sezai Karakoç", e:"Yitik Cennet", d:"Cumhuriyet", t:"Dini/Felsefi"},
+            {y:"Ülkü Tamer", e:"Soğuk Otların Altında", d:"Cumhuriyet", t:"Şiir/II. Yeni"},
+            {y:"Ülkü Tamer", e:"Gökten Bir Karar Düştü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"Ezra ile Gary", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"Virgülün Başından Geçenler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"İçime Çektiğim Hava Değil Gökyüzüdür", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"Sıragöller", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"Yanardağın Üstündeki Kuş", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ülkü Tamer", e:"Alleben Öyküleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ülkü Tamer", e:"Yaşamak Hatırlamaktır", d:"Cumhuriyet", t:"Anı"},
+            {y:"Erdem Bayazıt", e:"Sebep Ey", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Erdem Bayazıt", e:"Risaleler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Erdem Bayazıt", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Erdem Bayazıt", e:"İpek Yolundan Afganistan'a", d:"Cumhuriyet", t:"Gezi"},
+            {y:"Cahit Zarifoğlu", e:"İşaret Çocukları", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Zarifoğlu", e:"Yedi Güzel Adam", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Zarifoğlu", e:"Menziller", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Zarifoğlu", e:"Korku ve Yakarış", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Zarifoğlu", e:"Gülücük", d:"Cumhuriyet", t:"Çocuk Şiiri"},
+            {y:"Cahit Zarifoğlu", e:"Ağaçkakanlar", d:"Cumhuriyet", t:"Çocuk Şiiri"},
+            {y:"Cahit Zarifoğlu", e:"Savaş Ritimleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Cahit Zarifoğlu", e:"Ana", d:"Cumhuriyet", t:"Roman"},
+            {y:"Cahit Zarifoğlu", e:"İns", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Cahit Zarifoğlu", e:"Sütçü İmam", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Cahit Zarifoğlu", e:"Yaşamak", d:"Cumhuriyet", t:"Anı/Günlük"},
+            {y:"Nuri Pakdil", e:"Anneler ve Kudüsler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Nuri Pakdil", e:"Batı Notları", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nuri Pakdil", e:"Edebiyat Kulesi", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Hilmi Yavuz", e:"Bakış Kuşu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Bedreddin Üzerine Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Doğu Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Yaz Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Gizemli Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Zaman Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Söylen Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Ayna Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Çöl Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Akşam Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Yolculuk Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Hurufi Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Büyü'sün Yaz", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Kül", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hilmi Yavuz", e:"Taormina", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hilmi Yavuz", e:"Fehmi K.'nın Acayip Serüvenleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hilmi Yavuz", e:"Kuyu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ataol Behramoğlu", e:"Bir Ermeni General", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Bir Gün Mutlaka", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Yolculuk, Özlem, Cesaret ve Kavga Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Ne Yağmur... Ne Şiirler...", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Kuşatmada", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Mustafa Suphi Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Dörtlükler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"İyi Bir Yurttaş Aranıyor", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Türkiye Üzgün Yurdum, Güzel Yurdum", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Kızıma Mektuplar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Bebeklerin Ulusu Yok", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Sevgilimsin", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Aşk İki Kişiliktir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ataol Behramoğlu", e:"Yeni Aşka Gazel", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Geceleyin Bir Koşu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Evet, İsyan", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Cinayetler Kitabı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Celladıma Gülümserken", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Erbain", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Bir Yusuf Masalı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Of Not Being A Jew", d:"Cumhuriyet", t:"Şiir"},
+            {y:"İsmet Özel", e:"Üç Mesele", d:"Cumhuriyet", t:"Deneme"},
+            {y:"İsmet Özel", e:"Zor Zamanda Konuşmak", d:"Cumhuriyet", t:"Deneme"},
+            {y:"İsmet Özel", e:"Taşları Yemek Yasak", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Süreyya Berfe", e:"Gün Ola", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Süreyya Berfe", e:"Savrulan", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Süreyya Berfe", e:"Hayat ile Şiir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Kuş Tufanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Hücremde Ayışığı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Çırak Aranıyor", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"İkinci Baskı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Çaylar Şirketten", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Denizler Altı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Nereye Uçar Gökyüzü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Tilki Tilki Saat Kaç", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"Düşler Şairi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Refik Durbaş", e:"İstanbul Hatırası", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Nil", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Eros ve Piyano", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Meseller", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Sarnıç", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Perisat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Tuğralar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Doğu-Batı Divanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Operadaki Hayalet", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Taşrada Ölümüm", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Kanat Hareketleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Abdal Düşü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Enis Batur", e:"Günebakan Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Karşılığını Bulamamış Sorular", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Sırat Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Eskiden Terzi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Kabuk", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"40 Şiir ve Bir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Keder Gibi Ödünç", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Hafız ile Semender", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Keder Atlısı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Üzgün Kediler Gazeli", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Yağmur Cümleleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Haydar Ergülen", e:"Nar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Uzak Fırtına", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Voyıcır 2", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Seriler Kitabı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Kuzey Defterleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Buhurumeryem", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Divan-ı Lugat-it Türk", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Saatler / Geyikler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Anemon", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Ultrazon'da Galaksi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Lale Müldür", e:"Güneş Tutulması", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Gözlerim Sığmıyor Yüzüme", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Erotika", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Yirmi Altı L", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Papağana Silah Çekme", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Suzidilara", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Güzel Annem Beni Uyut", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Ciddiye Alındığım Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Sarı Şey", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Kahramanlar Ölü Doğar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Çürük Et", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Eski Kraliyet", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Siyah Beyaz Denizi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"İskender'i Öldürmek", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Küçük İskender", e:"Söz Sanatları", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Makiler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Antik Acılar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Kaza Süsü", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"62 Tavşanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Varyemez", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Şairler Matinesi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Çorap Kaçığı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"İstanbul'un Nazım Planı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Sunay Akın", e:"Kıırdığımız Oyuncaklar", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sunay Akın", e:"Onlar Hep Oradaydı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Behçet Aysan", e:"Sesler ve Küller", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Aysan", e:"Eylül", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Aysan", e:"Deniz Feneri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Behçet Aysan", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Gezgin", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Yerleşik Yabancı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Kendinin Avcısı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Küçük Tragedya", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"İpek ve Kıvılcım", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Süveyda", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Alaturka Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Yel ve Gül", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Hesap İşi Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Metin Altıok", e:"Bir Acıya Kiracı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Arif", e:"Hasretinden Prangalar Eskittim", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Arif", e:"Yurdum Benim Şahdamarım", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Yazma", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Sevgi Duvarı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Bir Siyasinin Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Ölüm ve Oğlum", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Şiir Alayı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Rengâhenk", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Gökyokuş", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Beşibiryeryerde", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Canfeda", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Çok Bi Çocuk", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Kısa Devre", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Kuzgunun Yavrusu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Gece Vardiyası", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Can Yücel", e:"Güle Güle Seslerin Sessizliği", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hüseyin Nihal Atsız", e:"Ruh Adam", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hüseyin Nihal Atsız", e:"Bozkurtların Ölümü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hüseyin Nihal Atsız", e:"Bozkurtlar Diriliyor", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hüseyin Nihal Atsız", e:"Deli Kurt", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hüseyin Nihal Atsız", e:"Yolların Sonu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Hüseyin Nihal Atsız", e:"Türk Ülküsü", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Hüseyin Nihal Atsız", e:"Valla Kurdaş", d:"Cumhuriyet", t:"Roman"},
+            {y:"Arif Nihat Asya", e:"Bir Bayrak Rüzgar Bekliyor", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Dualar ve Aminler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Kökler ve Dallar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Emzikler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Ayetler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Kanatlar ve Gagalar", d:"Cumhuriyet", t:"Özdeyiş"},
+            {y:"Arif Nihat Asya", e:"Kıbrıs Rubaileri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Arif Nihat Asya", e:"Enikli Kapı", d:"Cumhuriyet", t:"Makale"},
+            {y:"Özdemir Asaf", e:"Dünya Kaçtı Gözüme", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Sen Sen Sen", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Bir Kapı Önünde", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Yumuşaklıklar Değil", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Nasılsın", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Çiçekleri Yemeyin", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Yalnızlık Paylaşılmaz", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Benden Sonra Mutluluk", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Çiçek Senfonisi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Özdemir Asaf", e:"Dün Yağmur Yağacak", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Özdemir Asaf", e:"Yuvarlağın Köşeleri", d:"Cumhuriyet", t:"Aforizma"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Havaya Çizilen Dünya", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Çocuk ve Allah", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Daha", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Çakırın Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Taş Devri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Üç Şehitler Destanı", d:"Cumhuriyet", t:"Epik Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Toprak Ana", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Aç Yazı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"İstiklal Savaşı - Samsun'dan Ankara'ya", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"İstiklal Savaşı - İnönüler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Sivaslı Karınca", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"İstanbul - Fetih Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Anıtkabir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Asu", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Delice Böcek", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Batı Acısı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Mevlana'da Olmak", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Haydi", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Kınalı Kuzu Ağıtı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Çanakkale Destanı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Hiroşima", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Nöbetçi Rüzgar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Fazıl Hüsnü Dağlarca", e:"Uzaklarla Giyinmek", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Zeki Ömer Defne", e:"Denizden Çalınmış Ülke", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Zeki Ömer Defne", e:"Sessiz Nehir", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Zeki Ömer Defne", e:"Kardelenler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Kemalettin Kamu", e:"Gurbet", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Kemalettin Kamu", e:"Bingöl Çobanları", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Kemalettin Kamu", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Kutsi Tecer", e:"Şiirler", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Kutsi Tecer", e:"Orada Bir Köy Var Uzakta", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Kutsi Tecer", e:"Nerdesin", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Ahmet Kutsi Tecer", e:"Koçyiğit Köroğlu", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Ahmet Kutsi Tecer", e:"Köşebaşı", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Ahmet Kutsi Tecer", e:"Bir Pazar Günü", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Ahmet Kutsi Tecer", e:"Satılık Ev", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Yaradana Mektuplar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Karadut", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Tuz", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Üçü Birden", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Dördü Birden", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Dol Karabakır Dol", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Yaşasın Edebiyat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Tezek", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Delifişek", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Bedri Rahmi Eyüboğlu", e:"Canım Anadolu", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Orhan Şaik Gökyay", e:"Bu Vatan Kimin", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Şaik Gökyay", e:"Bir Birilerine", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Orhan Şaik Gökyay", e:"Destursuz Bağa Girenler", d:"Cumhuriyet", t:"Eleştiri"},
+            {y:"Orhan Şaik Gökyay", e:"Dede Korkut Hikayeleri", d:"Cumhuriyet", t:"İnceleme"},
+            {y:"Necmettin Halil Onan", e:"Bir Yolcuya", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necmettin Halil Onan", e:"Çakıl Taşları", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Necmettin Halil Onan", e:"Bir Yudum Daha", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Adamın Biri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Rüzgar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Atatürk Kurtuluş Savaşı'nda", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Yeşeren Otlar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Süt", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Yangın", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Güz Türküleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Kamyonlar Kavun Taşır", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"Bütün Şiirleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cahit Külebi", e:"İçi Sevda Dolu Yolculuk", d:"Cumhuriyet", t:"Anı"},
+            {y:"Şevket Rado", e:"Eşref Saat", d:"Cumhuriyet", t:"Sohbet"},
+            {y:"Şevket Rado", e:"Ümit Dünyası", d:"Cumhuriyet", t:"Sohbet"},
+            {y:"Şevket Rado", e:"Hayat Böyledir", d:"Cumhuriyet", t:"Sohbet"},
+            {y:"Şevket Rado", e:"Aile Sohbetleri", d:"Cumhuriyet", t:"Sohbet"},
+            {y:"Nurullah Ataç", e:"Günlerin Getirdiği", d:"Cumhuriyet", t:"Eleştiri"},
+            {y:"Nurullah Ataç", e:"Karalama Defteri", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Sözden Söze", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Ararken", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Diyelim", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Okuruma Mektuplar", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Prospero ile Caliban", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Nurullah Ataç", e:"Günce", d:"Cumhuriyet", t:"Günlük"},
+            {y:"Suut Kemal Yetkin", e:"Günlerin Götürdüğü", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Suut Kemal Yetkin", e:"Edebiyat Konuşmaları", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Suut Kemal Yetkin", e:"Düşün Payı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Suut Kemal Yetkin", e:"Yokuş Yol'a", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Suut Kemal Yetkin", e:"Edebiyat Üzerine", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Suut Kemal Yetkin", e:"Estetik Doktrinler", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sabahattin Eyüboğlu", e:"Mavi ve Kara", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sabahattin Eyüboğlu", e:"Sanat Üzerine Denemeler", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sabahattin Eyüboğlu", e:"Yunus Emre'ye Selam", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Sabahattin Eyüboğlu", e:"Gökyüzü Mavi Kaldı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Şiirin İlkeleri", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Kahveler Kitabı", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Ah Beyoğlu Vah Beyoğlu", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Boğaziçi Şıngır Mıngır", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Sergüzeşt-i Nono Bey ve Elmas Boğaziçi", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"İstanbul-Paris", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Salah Birsel", e:"Hacivat Günlüğü", d:"Cumhuriyet", t:"Günlük"},
+            {y:"Salah Birsel", e:"Yaşlılık Günlüğü", d:"Cumhuriyet", t:"Günlük"},
+            {y:"Salah Birsel", e:"Dünya İşleri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Salah Birsel", e:"Hacivatın Karısı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Salah Birsel", e:"Kikirikname", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Salah Birsel", e:"Haydar Haydar", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Cemil Meriç", e:"Bu Ülke", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemil Meriç", e:"Umrandan Uygarlığa", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemil Meriç", e:"Mağaradakiler", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemil Meriç", e:"Işık Doğudan Gelir", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemil Meriç", e:"Kültürden İrfana", d:"Cumhuriyet", t:"Deneme"},
+            {y:"Cemil Meriç", e:"Jurnal", d:"Cumhuriyet", t:"Günlük"},
+            {y:"Cemil Meriç", e:"Kırk Ambar", d:"Cumhuriyet", t:"Deneme/Makale"},
+            {y:"Cemil Meriç", e:"Saint-Simon İlk Sosyolog İlk Sosyalist", d:"Cumhuriyet", t:"İnceleme"},
+            {y:"Oktay Akbal", e:"Garipler Sokağı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Akbal", e:"Suçumuz İnsan Olmak", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Akbal", e:"İnsan Bir Ormandır", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oktay Akbal", e:"Önce Ekmekler Bozuldu", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Aşksız İnsanlar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Bizans Definesi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Bulutun Rengi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Berber Aynası", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Yalnızlık Bana Yasak", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oktay Akbal", e:"Şairlere Ölüm Yok", d:"Cumhuriyet", t:"Anı"},
+            {y:"Oktay Akbal", e:"Anı Değil Yaşam", d:"Cumhuriyet", t:"Anı"},
+            {y:"Oktay Akbal", e:"Yeryüzü Korkusu", d:"Cumhuriyet", t:"Anı"},
+            {y:"Tarık Dursun K.", e:"Rıza Bey Aile Evi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"İnsan Kurdu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Sabah Olmasın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Denizin Kanı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Kopuk Takımı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Gün Döndü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Alçaktan Uçan Güvercin", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Kurşun Ata Ata Biter", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Kayabaşı Uygarlığının Yükselişi ve Birdenbire Çöküşü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tarık Dursun K.", e:"Hasangiller", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Vezir Parmağı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Güzel Avrat Otu", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Sevmek Diye Bir Şey", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Yabanın Adamları", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Bir Küçücük Aslancık Varmış", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Aşk Allahaısmarladık", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tarık Dursun K.", e:"Bağışla Onları", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sevgi Soysal", e:"Yürümek", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sevgi Soysal", e:"Yenişehir'de Bir Öğle Vakti", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sevgi Soysal", e:"Şafak", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sevgi Soysal", e:"Hoş Geldin Ölüm", d:"Cumhuriyet", t:"Roman"},
+            {y:"Sevgi Soysal", e:"Tutkulu Perçem", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sevgi Soysal", e:"Tante Rosa", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sevgi Soysal", e:"Barış Adlı Çocuk", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Sevgi Soysal", e:"Yıldırım Bölge Kadınlar Koğuşu", d:"Cumhuriyet", t:"Anı"},
+            {y:"Tezer Özlü", e:"Çocukluğun Soğuk Geceleri", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Tezer Özlü", e:"Yaşamın Ucuna Yolculuk", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Tezer Özlü", e:"Eski Bahçe - Eski Sevgi", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"Parasız Yatılı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"Kuşatma", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"Benim Sinemalarım", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"Gül Mevsimidir", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"Gecenin Öteki Yüzü", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Füruzan", e:"47'liler", d:"Cumhuriyet", t:"Roman"},
+            {y:"Füruzan", e:"Berlin'in Nar Çiçeği", d:"Cumhuriyet", t:"Roman"},
+            {y:"Tomris Uyar", e:"İpek ve Bakır", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Ödeşmeler", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Dizboyu Papatyalar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Yürekte Bukağı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Yaza Yolculuk", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Gecegezen Kızlar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Rus Ruleti", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Sekizinci Günah", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Otuzların Kadını", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Aramızdaki Şey", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Tomris Uyar", e:"Gündökümü", d:"Cumhuriyet", t:"Günlük"},
+            {y:"Selim İleri", e:"Destan Gönüller", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Her Gece Bodrum", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Ölünceye Kadar Seninim", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Cehennem Kraliçesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Bir Akşam Alacası", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Yaşarken ve Ölürken", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Mavi Kanatlarınla Yalnız Benim Olsaydın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Cumartesi Yalnızlığı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Selim İleri", e:"Pastırma Yazı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Selim İleri", e:"Dostlukların Son Günü", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Selim İleri", e:"Bir Denizin Eteklerinde", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Selim İleri", e:"Eski Defterlerde Solmuş Çiçekler", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Selim İleri", e:"Seni Çok Özledim", d:"Cumhuriyet", t:"Roman"},
+            {y:"Selim İleri", e:"Bu Yalan Tango", d:"Cumhuriyet", t:"Roman"},
+            {y:"Murathan Mungan", e:"Osmanlıya Dair Hikayat", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Kum Saati", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Sahtiyan", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Yaz Geçer", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Oda, Poster ve Şeylerin Şiiri", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Omayra", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Mürekkep Balığı", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Metal", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Eskidendi Çok Eskiden", d:"Cumhuriyet", t:"Şiir"},
+            {y:"Murathan Mungan", e:"Cenk Hikayeleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Murathan Mungan", e:"Kırk Oda", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Murathan Mungan", e:"Lal Masallar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Murathan Mungan", e:"Yedi Kapılı Kırk Oda", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Murathan Mungan", e:"Mahmud ile Yezida", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Murathan Mungan", e:"Taziye", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Murathan Mungan", e:"Geyikler Lanetler", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Murathan Mungan", e:"Bir Garip Orhan Veli", d:"Cumhuriyet", t:"Tiyatro"},
+            {y:"Murathan Mungan", e:"Yüksek Topuklar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Murathan Mungan", e:"Çador", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"İki Yeşil Susamuru", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Balık İzlerinin Sesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Kumral Ada Mavi Tuna", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Uzun Beyaz Bulut - Gelibolu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"İstanbullular", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Su", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Toprak", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Hava", d:"Cumhuriyet", t:"Roman"},
+            {y:"Buket Uzuner", e:"Benim Adım Mayıs", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Buket Uzuner", e:"Ayın En Çıplak Günü", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Buket Uzuner", e:"Güneş Yiyen Çingene", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Buket Uzuner", e:"Karayel Öyküleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Buket Uzuner", e:"Yolda", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ayşe Kulin", e:"Güneşe Dön Yüzünü", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ayşe Kulin", e:"Foto Sabah Resimleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Ayşe Kulin", e:"Adı: Aylin", d:"Cumhuriyet", t:"Biyografik Roman"},
+            {y:"Ayşe Kulin", e:"Sevdalinka", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Füreya", d:"Cumhuriyet", t:"Biyografik Roman"},
+            {y:"Ayşe Kulin", e:"Köprü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Nefes Nefese", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Veda", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Umut", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Hayat", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Hüzün", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Gece Sesleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Ayşe Kulin", e:"Türkan", d:"Cumhuriyet", t:"Biyografik Roman"},
+            {y:"Elif Şafak", e:"Pinhan", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Şehrin Aynaları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Mahrem", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Bit Palas", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Araf", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Baba ve Piç", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Siyah Süt", d:"Cumhuriyet", t:"Otobiyografik"},
+            {y:"Elif Şafak", e:"Aşk", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"İskender", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Ustam ve Ben", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"Havva'nın Üç Kızı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Elif Şafak", e:"10 Dakika 38 Saniye", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Engereğin Gözündeki Kamaşma", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Bir Kedi, Bir Adam, Bir Ölüm", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Mutluluk", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Leyla'nın Evi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Son Ada", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Serenad", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Kardeşimin Hikayesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Konstantiniyye Oteli", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Huzursuzluk", d:"Cumhuriyet", t:"Roman"},
+            {y:"Zülfü Livaneli", e:"Balıkçı ve Oğlu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hasan Ali Toptaş", e:"Sonsuzluğa Nokta", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Hasan Ali Toptaş", e:"Gölgesizler", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Hasan Ali Toptaş", e:"Bin Hüzünlü Haz", d:"Cumhuriyet", t:"Modern Roman"},
+            {y:"Hasan Ali Toptaş", e:"Uykuların Doğusu", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hasan Ali Toptaş", e:"Heba", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hasan Ali Toptaş", e:"Kuşlar Yasına Gider", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hasan Ali Toptaş", e:"Beni Kör Kuyularda", d:"Cumhuriyet", t:"Roman"},
+            {y:"Hasan Ali Toptaş", e:"Ölü Zaman Gezginleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Hasan Ali Toptaş", e:"Geçmiş Şimdi Gelecek", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oya Baydar", e:"Elveda Alyoşa", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Oya Baydar", e:"Kedi Mektupları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oya Baydar", e:"Hiçbiryer'e Dönüş", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oya Baydar", e:"Sıcak Külleri Kaldı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oya Baydar", e:"Erguvan Kapısı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oya Baydar", e:"Kayıp Söz", d:"Cumhuriyet", t:"Roman"},
+            {y:"Oya Baydar", e:"Çöplüğün Generali", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Ölü Erkek Kuşlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Yeni Yalan Zamanlar", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Mor", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Safran Sarı", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Sadakat", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Şarkını Söylediğin Zaman", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Taş ve Ten", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Unutmak", d:"Cumhuriyet", t:"Roman"},
+            {y:"İnci Aral", e:"Ağda Zamanı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"İnci Aral", e:"Kıran Resimleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"İnci Aral", e:"Uykusuzlar", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"İnci Aral", e:"Sevginin Eşsiz Kışı", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Ah Bayım Ah", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Geceyi Tanıdım", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Kız Öpme Kuyruğu", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Hazır Dünya", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Eski Gece Kıyafetleri", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Yoldan Geçen Öyküler", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nazlı Eray", e:"Pasifik Günleri", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Orphee", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Deniz Kenarında Pazartesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Arzu Sapağında İnecek Var", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Ay Falcısı", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Yıldızlar Mektup Yazar", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Aşk Artık Burada Oturmuyor", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"İmparator Çay Bahçesi", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nazlı Eray", e:"Kayıp Gökyüzü", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nedim Gürsel", e:"Uzun Sürmüş Bir Yaz", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nedim Gürsel", e:"Sorguda", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nedim Gürsel", e:"Kale ve Deniz", d:"Cumhuriyet", t:"Hikaye"},
+            {y:"Nedim Gürsel", e:"İlk Kadın", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nedim Gürsel", e:"Boğazkesen", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nedim Gürsel", e:"Resimli Dünya", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nedim Gürsel", e:"Allah'ın Kızları", d:"Cumhuriyet", t:"Roman"},
+            {y:"Nedim Gürsel", e:"Şeytan, Melek ve Komünist", d:"Cumhuriyet", t:"Roman"},
+
+            // BATI EDEBİYATI (AYT'de sorulan temel klasikler)
+            {y:"Homeros", e:"İlyada", d:"Batı", t:"Destan"},
+            {y:"Homeros", e:"Odysseia", d:"Batı", t:"Destan"},
+            {y:"Dante", e:"İlahi Komedya", d:"Batı", t:"Epik Şiir"},
+            {y:"Boccaccio", e:"Decameron", d:"Batı", t:"Hikaye"},
+            {y:"Cervantes", e:"Don Kişot", d:"Batı", t:"Modern Roman"},
+            {y:"Shakespeare", e:"Hamlet", d:"Batı", t:"Tiyatro"},
+            {y:"Shakespeare", e:"Macbeth", d:"Batı", t:"Tiyatro"},
+            {y:"Shakespeare", e:"Romeo ve Juliet", d:"Batı", t:"Tiyatro"},
+            {y:"Shakespeare", e:"Othello", d:"Batı", t:"Tiyatro"},
+            {y:"Shakespeare", e:"Kral Lear", d:"Batı", t:"Tiyatro"},
+            {y:"Moliere", e:"Cimri", d:"Batı", t:"Tiyatro"},
+            {y:"Moliere", e:"Tartuffe", d:"Batı", t:"Tiyatro"},
+            {y:"Moliere", e:"Hastalık Hastası", d:"Batı", t:"Tiyatro"},
+            {y:"Goethe", e:"Faust", d:"Batı", t:"Tiyatro/Şiir"},
+            {y:"Goethe", e:"Genç Werther'in Acıları", d:"Batı", t:"Roman"},
+            {y:"Victor Hugo", e:"Sefiller", d:"Batı", t:"Roman"},
+            {y:"Victor Hugo", e:"Notre Dame'ın Kamburu", d:"Batı", t:"Roman"},
+            {y:"Victor Hugo", e:"Hernani", d:"Batı", t:"Tiyatro"},
+            {y:"Balzac", e:"Vadideki Zambak", d:"Batı", t:"Roman"},
+            {y:"Balzac", e:"Goriot Baba", d:"Batı", t:"Roman"},
+            {y:"Stendhal", e:"Kırmızı ve Siyah", d:"Batı", t:"Roman"},
+            {y:"Stendhal", e:"Parma Manastırı", d:"Batı", t:"Roman"},
+            {y:"Flaubert", e:"Madame Bovary", d:"Batı", t:"Realist Roman"},
+            {y:"Dostoyevski", e:"Suç ve Ceza", d:"Batı", t:"Roman"},
+            {y:"Dostoyevski", e:"Karamazov Kardeşler", d:"Batı", t:"Roman"},
+            {y:"Dostoyevski", e:"Budala", d:"Batı", t:"Roman"},
+            {y:"Tolstoy", e:"Savaş ve Barış", d:"Batı", t:"Roman"},
+            {y:"Tolstoy", e:"Anna Karenina", d:"Batı", t:"Roman"},
+            {y:"Tolstoy", e:"Diriliş", d:"Batı", t:"Roman"},
+            {y:"Turgenyev", e:"Babalar ve Oğullar", d:"Batı", t:"Roman"},
+            {y:"Gogol", e:"Ölü Canlar", d:"Batı", t:"Roman"},
+            {y:"Gogol", e:"Müfettiş", d:"Batı", t:"Tiyatro"},
+            {y:"Çehov", e:"Vişne Bahçesi", d:"Batı", t:"Tiyatro"},
+            {y:"Çehov", e:"Martı", d:"Batı", t:"Tiyatro"},
+            {y:"Kafka", e:"Dönüşüm", d:"Batı", t:"Modern Roman"},
+            {y:"Kafka", e:"Dava", d:"Batı", t:"Roman"},
+            {y:"Kafka", e:"Şato", d:"Batı", t:"Roman"},
+            {y:"Albert Camus", e:"Yabancı", d:"Batı", t:"Egzistansiyalizm"},
+            {y:"Albert Camus", e:"Veba", d:"Batı", t:"Roman"},
+            {y:"Sartre", e:"Bulantı", d:"Batı", t:"Egzistansiyalizm"},
+            {y:"James Joyce", e:"Ulysses", d:"Batı", t:"Bilinç Akışı"},
+            {y:"Virginia Woolf", e:"Mrs. Dalloway", d:"Batı", t:"Roman"},
+            {y:"Ernest Hemingway", e:"Çanlar Kimin İçin Çalıyor", d:"Batı", t:"Roman"},
+            {y:"Ernest Hemingway", e:"İhtiyar Adam ve Deniz", d:"Batı", t:"Roman"},
+            {y:"John Steinbeck", e:"Gazap Üzümleri", d:"Batı", t:"Roman"},
+            {y:"John Steinbeck", e:"Fareler ve İnsanlar", d:"Batı", t:"Roman"}
+        ];
+
+        let score = 0;
+        let selectedPeriods = [];
+        let currentGameData = [];
+        let currentIdx = 0;
+        let gameMode = 'study';
+        let quizLock = false;
+        let quizHistory = [];
+        let currentQuizData = null;
+
+        const grid = document.getElementById('filter-grid');
+        const periods = [...new Set(MASTER_DATA.map(x => x.d))];
+        periods.forEach(p => {
+            const btn = document.createElement('button');
+            btn.className = "filter-item p-3 rounded-xl border border-slate-300 dark:border-slate-800 text-[10px] font-black uppercase transition-all text-slate-500 dark:text-slate-400";
+            btn.innerText = p;
+            btn.onclick = () => {
+                SFX.play('click');
+                if(selectedPeriods.includes(p)) {
+                    selectedPeriods = selectedPeriods.filter(x => x !== p);
+                    btn.classList.remove('bg-red-500', 'text-white', 'border-red-500', 'dark:bg-yellow-500', 'dark:text-black', 'dark:border-yellow-500');
+                } else {
+                    selectedPeriods.push(p);
+                    const isDark = document.documentElement.classList.contains('dark');
+                    btn.classList.add(isDark ? 'dark:bg-yellow-500' : 'bg-red-500', isDark ? 'dark:text-black' : 'text-white', isDark ? 'dark:border-yellow-500' : 'border-red-500');
+                }
+            };
+            grid.appendChild(btn);
+        });
+
+        function toggleSound() { SFX.enabled = !SFX.enabled; document.getElementById('sound-toggle').innerText = SFX.enabled ? '🔊' : '🔇'; }
+        
+        function toggleDarkMode() { 
+            SFX.play('click'); 
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark'); 
+            document.getElementById('theme-toggle').innerText = isDark ? '☀️' : '🌙';
+        }
+
+        function startGame() {
+            SFX.play('click');
+            currentGameData = MASTER_DATA.filter(x => selectedPeriods.length === 0 || selectedPeriods.includes(x.d)).sort(() => Math.random() - 0.5);
+            if(currentGameData.length === 0) currentGameData = [...MASTER_DATA].sort(() => Math.random() - 0.5);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-arena').classList.remove('hidden');
+            renderGame();
+        }
+
+        function setMode(mode) {
+            SFX.play('click');
+            gameMode = mode;
+            document.getElementById('mode-study').classList.toggle('hidden', mode !== 'study');
+            document.getElementById('mode-quiz').classList.toggle('hidden', mode !== 'quiz');
+            
+            const btnStudy = document.getElementById('btn-study');
+            const btnQuiz = document.getElementById('btn-quiz');
+            
+            if(mode === 'study') {
+                btnStudy.className = "flex-1 py-2 text-[10px] font-black rounded-lg bg-white dark:bg-slate-700 shadow-sm transition-all text-slate-900 dark:text-white uppercase";
+                btnQuiz.className = "flex-1 py-2 text-[10px] font-black rounded-lg text-slate-500 dark:text-slate-400 transition-all uppercase";
+            } else {
+                btnQuiz.className = "flex-1 py-2 text-[10px] font-black rounded-lg bg-white dark:bg-slate-700 shadow-sm transition-all text-slate-900 dark:text-white uppercase";
+                btnStudy.className = "flex-1 py-2 text-[10px] font-black rounded-lg text-slate-500 dark:text-slate-400 transition-all uppercase";
+                if(!currentQuizData) startQuiz();
+            }
+        }
+
+        function flipCard() { SFX.play('click'); document.getElementById('flashcard').classList.toggle('flipped'); }
+
+        function renderGame() {
+            if(currentIdx < 0) currentIdx = currentGameData.length - 1;
+            if(currentIdx >= currentGameData.length) currentIdx = 0;
+            const item = currentGameData[currentIdx];
+            document.getElementById('card-eser').innerText = `"${item.e}"`;
+            document.getElementById('card-tur').innerText = item.t;
+            document.getElementById('card-yazar').innerText = item.y;
+            document.getElementById('card-donem-back').innerText = item.d;
+            document.getElementById('flashcard').classList.remove('flipped');
+        }
+
+        function loadNext() { SFX.play('click'); currentIdx++; renderGame(); }
+        function loadPrev() { SFX.play('click'); currentIdx--; renderGame(); }
+
+        function startQuiz() {
+            quizLock = false;
+            document.getElementById('next-q-btn').classList.add('opacity-0', 'pointer-events-none');
+            const qContainer = document.getElementById('quiz-container');
+            qContainer.classList.remove('fade-out');
+
+            const correct = currentGameData[Math.floor(Math.random() * currentGameData.length)];
+            let options = [correct.e];
+            while(options.length < 5) {
+                let r = MASTER_DATA[Math.floor(Math.random() * MASTER_DATA.length)].e;
+                if(!options.includes(r)) options.push(r);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            currentQuizData = { correct, options };
+            quizHistory.push(currentQuizData);
+            if(quizHistory.length > 50) quizHistory.shift();
+
+            displayQuiz(currentQuizData);
+        }
+
+        function displayQuiz(data) {
+            document.getElementById('q-title').innerText = data.correct.y;
+            const optCont = document.getElementById('q-options');
+            optCont.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D', 'E'];
+            
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-3 rounded-xl text-left font-bold text-xs flex items-center gap-3 transition-all";
+                btn.innerHTML = `<span class="w-7 h-7 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-black text-slate-400">${labels[idx]}</span> <span class="leading-tight">${opt}</span>`;
+                btn.onclick = () => { if(!quizLock) checkAnswer(opt === data.correct.e, btn, data.correct.e); };
+                optCont.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(isCorrect, btn, correctEser) {
+            quizLock = true;
+            const scoreEl = document.getElementById('global-score');
+            const cont = document.getElementById('score-container');
+            const nextBtn = document.getElementById('next-q-btn');
+            const qContainer = document.getElementById('quiz-container');
+            
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if(b.innerText.includes(correctEser)) {
+                    b.classList.add('correct-answer');
+                }
+            });
+
+            if(isCorrect) {
+                SFX.play('correct');
+                score += 10;
+                cont.classList.add('score-pop');
+                setTimeout(() => cont.classList.remove('score-pop'), 300);
+                
+                setTimeout(() => {
+                    qContainer.classList.add('fade-out');
+                    setTimeout(startQuiz, 500);
+                }, 800);
+            } else {
+                SFX.play('wrong');
+                score = Math.max(0, score - 5);
+                btn.classList.add('wrong-answer');
+                nextBtn.classList.remove('opacity-0', 'pointer-events-none');
+            }
+            
+            scoreEl.innerText = score;
+        }
+
+        function nextQuizManually() { SFX.play('click'); startQuiz(); }
+        function skipQuiz() { SFX.play('click'); startQuiz(); }
+        
+        function prevQuiz() {
+            if(quizHistory.length > 1) {
+                SFX.play('click');
+                quizHistory.pop();
+                currentQuizData = quizHistory[quizHistory.length - 1];
+                quizLock = false;
+                document.getElementById('next-q-btn').classList.add('opacity-0', 'pointer-events-none');
+                displayQuiz(currentQuizData);
+            }
+        }
+
+        const setVh = () => { 
+            document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`); 
+        };
+        window.addEventListener('resize', setVh);
+        window.addEventListener('orientationchange', () => setTimeout(setVh, 100));
+        setVh();
+    </script>
+</body>
+</html>
